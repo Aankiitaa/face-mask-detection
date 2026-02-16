@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Face Mask Detection</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'VT323', monospace; 
+            background-color: #0b1021; 
+            font-size: 1.2rem;
+        }
+        .retro-title {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+        .retro-button {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 14px;
+            /* Creates a chunky, 3D arcade button effect */
+            box-shadow: 4px 4px 0px rgba(0, 0, 0, 0.5);
+        }
+        .retro-button:active {
+            transform: translate(4px, 4px);
+            box-shadow: 0px 0px 0px rgba(0, 0, 0, 0.5);
+        }
+        .vibrant-shadow {
+            box-shadow: 0 10px 0px rgba(76, 186, 53, 1);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center py-8 px-4 w-full text-gray-800">
+    
+    <div class="bg-white rounded-xl overflow-hidden max-w-5xl w-full border-8 border-[#4cba35] vibrant-shadow">
+        
+        <img src="{{ url_for('static', filename='banner.png') }}" alt="Face Mask Detection Banner" class="w-full object-cover border-b-8 border-[#4cba35]">
+        
+        <div class="p-8 text-center">
+            
+            <p class="text-gray-500 mb-8 text-2xl tracking-widest uppercase">Select Mode:</p>
+
+            <div class="flex flex-col sm:flex-row justify-center items-center gap-6 mb-8 border-b-4 border-dashed border-gray-200 pb-8">
+                <button id="btnImageMode" class="retro-button bg-[#4cba35] hover:bg-[#3da329] text-white py-4 px-6 border-4 border-green-900 rounded">
+                    IMAGE UPLOAD
+                </button>
+                <button id="btnCameraMode" class="retro-button bg-[#d32f2f] hover:bg-[#b71c1c] text-white py-4 px-6 border-4 border-red-900 rounded">
+                    LIVE CAMERA
+                </button>
+            </div>
+
+            <div id="imageSection" class="hidden">
+                <form id="uploadForm" class="space-y-6">
+                    <div class="flex items-center justify-center w-full">
+                        <label for="imageInput" class="relative flex flex-col items-center justify-center w-full h-80 border-8 border-dashed border-[#4cba35] cursor-pointer bg-green-50 hover:bg-green-100 transition duration-300 overflow-hidden">
+                            <img id="imagePreview" class="hidden absolute inset-0 w-full h-full object-contain p-2 z-10" />
+                            <div id="uploadPlaceholder" class="flex flex-col items-center justify-center pt-5 pb-6 z-0">
+                                <p class="mb-4 text-3xl font-bold text-[#4cba35]">INSERT IMAGE</p>
+                                <p class="text-xl text-gray-500">Click to upload or drag and drop</p>
+                            </div>
+                            <input id="imageInput" type="file" class="hidden" accept="image/*" required />
+                        </label>
+                    </div>
+                    
+                    <button type="submit" class="retro-button w-full bg-blue-600 hover:bg-blue-700 text-white py-4 px-6 border-4 border-blue-900 rounded mt-4">
+                        START SCAN
+                    </button>
+                </form>
+
+                <div id="loading" class="hidden mt-8 text-blue-600 retro-title animate-pulse uppercase">
+                    Processing Data...
+                </div>
+
+                <div id="resultContainer" class="mt-8 hidden bg-gray-100 p-6 border-4 border-gray-300">
+                    <h3 class="retro-title text-gray-800 mb-6 uppercase">Scan Complete</h3>
+                    <img id="resultImage" src="" alt="Detection Result" class="max-w-full max-h-[600px] object-contain mx-auto border-4 border-gray-800">
+                </div>
+            </div>
+
+            <div id="cameraSection" class="hidden flex-col items-center">
+                <div class="relative w-full border-8 border-black overflow-hidden bg-black min-h-[400px]">
+                    <img id="liveFeed" src="" alt="Waiting for connection..." class="w-full h-auto object-cover">
+                </div>
+                
+                <button id="stopCameraBtn" class="retro-button mt-6 w-full max-w-sm bg-gray-800 hover:bg-black text-white py-4 px-6 border-4 border-gray-900 rounded">
+                    POWER OFF CAMERA
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const imageSection = document.getElementById('imageSection');
+        const cameraSection = document.getElementById('cameraSection');
+        const liveFeed = document.getElementById('liveFeed');
+        document.getElementById('btnImageMode').addEventListener('click', () => {
+            cameraSection.classList.add('hidden');
+            cameraSection.classList.remove('flex'); 
+            imageSection.classList.remove('hidden');
+            liveFeed.src = ''; 
+        });
+
+        document.getElementById('btnCameraMode').addEventListener('click', () => {
+            imageSection.classList.add('hidden');
+            cameraSection.classList.remove('hidden');
+            cameraSection.classList.add('flex'); 
+            liveFeed.src = '/video_feed'; 
+        });
+
+        document.getElementById('stopCameraBtn').addEventListener('click', () => {
+            cameraSection.classList.add('hidden');
+            cameraSection.classList.remove('flex');
+            liveFeed.src = ''; 
+        });
+
+        document.getElementById('imageInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('imagePreview').src = e.target.result;
+                    document.getElementById('imagePreview').classList.remove('hidden');
+                    document.getElementById('uploadPlaceholder').classList.add('hidden');
+                    document.getElementById('resultContainer').classList.add('hidden');
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+
+        document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const fileInput = document.getElementById('imageInput');
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('resultContainer').classList.add('hidden');
+
+            try {
+                const response = await fetch('/predict', { method: 'POST', body: formData });
+                const data = await response.json();
+                
+                if (data.image) {
+                    document.getElementById('resultImage').src = 'data:image/jpeg;base64,' + data.image;
+                    document.getElementById('resultContainer').classList.remove('hidden');
+                } else if (data.error) {
+                    alert('ERROR: ' + data.error);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('SYSTEM FAILURE: Cannot connect to server.');
+            } finally {
+                document.getElementById('loading').classList.add('hidden');
+            }
+        });
+    </script>
+</body>
+</html>
